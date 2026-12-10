@@ -3,6 +3,8 @@ import FinalProject.Basic
 open MeasureTheory Measure unitInterval
 open scoped ENNReal
 
+/- Based on Markov_Martingale.lean but human-edited to work with noDrift random walks  -/
+
 namespace ProbabilityTheory
 
 lemma measurable_randomWalk_noDrift (n : ℕ) : Measurable (randomWalk_noDrift n) := by

@@ -3,6 +3,9 @@ import FinalProject.Basic
 open MeasureTheory Measure unitInterval
 open scoped ENNReal
 
+/- Almost entirely Claude-generated. Proves Markov and martingale
+  properties of basic random walks  -/
+
 namespace ProbabilityTheory
 
 lemma measurable_randomWalk (n : ℕ) : Measurable (randomWalk n) := by
@@ -140,8 +143,6 @@ theorem randomWalk_markov_cond (p : I) (n : ℕ) (x : ℕ → ℝ) {B : Set ℝ}
   refine ⟨?_, h₂⟩
   rw [h₂, hA]
   exact cond_walkPast_preimage p n (x n) hT₁ (fun y hy ↦ hy _) (hA ▸ hx) hB
-
-/- half-human -/
 
 theorem randomWalk_martingale :
     Martingale randomWalk walkFiltration (stepProduct half) := by

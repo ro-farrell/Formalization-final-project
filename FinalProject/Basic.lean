@@ -2,6 +2,12 @@ import Mathlib
 open MeasureTheory Measure unitInterval
 open scoped ENNReal
 
+/- Starting point with some basic probability
+   and theorems about random walks. Defines two random walks:
+   basic, which have probability p of +1 and (1-p) of -1,
+   and "noDrift", which subtracts by the mean (2p-1) each time
+   so the mean is zero. -/
+
 namespace ProbabilityTheory
 
 noncomputable def randomStep (p : I) : Measure ℝ :=

@@ -1,13 +1,12 @@
-# FinalProject
+# Formalization for the Working Mathematician Final Project
 
-## GitHub configuration
+## Ryan O'Farrell
 
-To set up your new GitHub repository, follow these steps:
+This project is an exploration of how to work with and build upon the work of AI in formalization. It contains four files.
 
-* Under your repository name, click **Settings**.
-* In the **Actions** section of the sidebar, click "General".
-* Check the box **Allow GitHub Actions to create and approve pull requests**.
-* Click the **Pages** section of the settings sidebar.
-* In the **Source** dropdown menu, select "GitHub Actions".
+* **Basic.lean**: mostly human-generated, with an AI section clearly marked
+* **Markov_Martingale.lean**: almost entirely AI-generated
+* **Markov_Martingale_noDrift.lean**: a human-edited version of Markov_Martingale.lean
+* **general_Markov_Martingale.lean**: another human-edited version of Markov_Martingale.lean, containing the most general results
 
-After following the steps above, you can remove this section from the README file.
+Together, these files prove the Markov and martingale properties for a very general form of random walk.

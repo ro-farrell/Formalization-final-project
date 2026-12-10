@@ -1,22 +1,18 @@
 import Mathlib
-/- import FinalProject.Basic -/
+import FinalProject.Basic
 open MeasureTheory Measure unitInterval
 open scoped ENNReal
 
+/- Based on Markov_Martingale.lean but human-edited to its most general form  -/
+
 namespace ProbabilityTheory
 
-/- X is a generic square integrable variable -/
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 variable {X : Ω → ℝ}
-
-lemma finite_mean_and_variance (hX : MemLp X 2 P):
-    Integrable X P ∧ variance X P = P[X ^ 2] - P[X] ^ 2 := by
-  exact ⟨hX.integrable one_le_two, variance_eq_sub hX⟩
 
 noncomputable def general_stepProduct (P : Measure Ω) (X : Ω → ℝ) : Measure (ℕ → ℝ) :=
   Measure.infinitePi (fun _ : ℕ ↦ P.map X)
 
-/- seems redundant but is necessary for all the integrability stuff later-/
 def general_step (i : ℕ) (ω : ℕ → ℝ) : ℝ := ω i
 
 lemma general_hasLaw_step (i : ℕ) : HasLaw (general_step i) (P.map X) (general_stepProduct P X) :=
@@ -71,12 +67,7 @@ lemma general_indepFun_walkPast_step (n : ℕ) :
   simp only [Finset.mem_range, Finset.mem_filter]
   omega
 
-/-- **Markov property of the random walk.**
-Conditionally on the past `σ(S₀, …, Sₙ)`, the next position `Sₙ₊₁` depends only on the
-present `Sₙ`, and is distributed as `Sₙ + X` with `X ∼ randomStep p`:
-for every bounded measurable `f`,
-`𝔼[f(Sₙ₊₁) | S₀, …, Sₙ] = (y ↦ 𝔼[f(y + X)]) (Sₙ)` almost surely. -/
-theorem randomWalk_markov (n : ℕ) {f : ℝ → ℝ} (hf : Measurable f)
+theorem general_randomWalk_markov (n : ℕ) {f : ℝ → ℝ} (hf : Measurable f)
     (hbdd : ∃ C, ∀ x, |f x| ≤ C) :
     (general_stepProduct P X)[fun ω ↦ f (general_randomWalk (n + 1) ω) | general_walkFiltration n]
       =ᵐ[general_stepProduct P X] fun ω ↦ ∫ x, f (general_randomWalk n ω + x) ∂(P.map X) := by
@@ -84,7 +75,6 @@ theorem randomWalk_markov (n : ℕ) {f : ℝ → ℝ} (hf : Measurable f)
   set Y := general_walkPast n with hY_def
   have hY : Measurable Y := general_measurable_walkPast n
   have hind : IndepFun Y (general_step n) (general_stepProduct P X) := general_indepFun_walkPast_step n
-  -- hence the conditional distribution of `step n` given `X` is constant
   have hcd : condDistrib (general_step n) Y (general_stepProduct P X)
       =ᵐ[(general_stepProduct P X).map Y] Kernel.const _ (P.map X) := by
     refine condDistrib_ae_eq_of_measure_eq_compProd hY.aemeasurable
@@ -110,9 +100,7 @@ theorem randomWalk_markov (n : ℕ) {f : ℝ → ℝ} (hf : Measurable f)
   · exact (h2.trans (Kernel.const_apply _ _)).symm
   · rfl
 
-/-- Conditioning on any event about the past `(S₀, …, Sₙ)` which forces `Sₙ = x`, the
-probability that `Sₙ₊₁ ∈ B` is `P(x + X ∈ B)` with `X ∼ randomStep p`. -/
-lemma cond_walkPast_preimage (n : ℕ) (x : ℝ) {T : Set (Set.Iic n → ℝ)}
+lemma general_cond_walkPast_preimage (n : ℕ) (x : ℝ) {T : Set (Set.Iic n → ℝ)}
     (hT : MeasurableSet T) (hTx : ∀ y ∈ T, y ⟨n, le_refl n⟩ = x)
     (h0 : general_stepProduct P X (general_walkPast n ⁻¹' T) ≠ 0) {B : Set ℝ} (hB : MeasurableSet B)
      :
@@ -131,10 +119,7 @@ lemma cond_walkPast_preimage (n : ℕ) (x : ℝ) {T : Set (Set.Iic n → ℝ)}
     ENNReal.inv_mul_cancel h0 (measure_ne_top _ _), one_mul, ← (general_hasLaw_step n).map_eq,
     Measure.map_apply (by unfold general_step; fun_prop) hB']
 
-/-- **Markov property, elementary form.** Conditioning on the whole path
-`S₀ = x₀, …, Sₙ = xₙ` gives the same probability for `Sₙ₊₁ ∈ B` as conditioning on the
-present `Sₙ = xₙ` alone, namely `P(xₙ + X ∈ B)` with `X ∼ randomStep p`. -/
-theorem randomWalk_markov_cond (n : ℕ) (x : ℕ → ℝ) {B : Set ℝ} (hB : MeasurableSet B)
+theorem general_randomWalk_markov_cond (n : ℕ) (x : ℕ → ℝ) {B : Set ℝ} (hB : MeasurableSet B)
     (hx : general_stepProduct P X {ω | ∀ k ≤ n, general_randomWalk k ω = x k} ≠ 0) :
     (general_stepProduct P X)[general_randomWalk (n + 1) ⁻¹' B | {ω | ∀ k ≤ n, general_randomWalk k ω = x k}]
       = (general_stepProduct P X)[general_randomWalk (n + 1) ⁻¹' B | general_randomWalk n ⁻¹' {x n}] ∧
@@ -155,27 +140,30 @@ theorem randomWalk_markov_cond (n : ℕ) (x : ℕ → ℝ) {B : Set ℝ} (hB : M
   have h₀ : general_stepProduct P X (general_randomWalk n ⁻¹' {x n}) ≠ 0 := by
     refine ne_of_gt (lt_of_lt_of_le (pos_iff_ne_zero.2 hx) (measure_mono fun ω hω ↦ ?_))
     exact hω n le_rfl
-  have h₂ := cond_walkPast_preimage n (x n) hT₂ (fun y hy ↦ hy) (hSn ▸ h₀) hB
+  have h₂ := general_cond_walkPast_preimage n (x n) hT₂ (fun y hy ↦ hy) (hSn ▸ h₀) hB
   rw [← hSn] at h₂
   refine ⟨?_, h₂⟩
   rw [h₂, hA]
-  exact cond_walkPast_preimage n (x n) hT₁ (fun y hy ↦ hy _) (hA ▸ hx) hB
+  exact general_cond_walkPast_preimage n (x n) hT₁ (fun y hy ↦ hy _) (hA ▸ hx) hB
 
-lemma general_integrable_step (hX : MemLp X 2 P) (i : ℕ) :
+
+/- This is the only part of the project that requires X to be integrable w.r.t. P -/
+/- h needs to be its own hypothesis because P[X]=0 by default for non-integrable functions -/
+
+lemma general_integrable_step (h: Integrable X P) (i : ℕ) :
     Integrable (general_step i) (general_stepProduct P X) := by
-  have h : Integrable X P := (finite_mean_and_variance hX).left
   have h2 : Integrable id (P.map X) :=
-    (integrable_map_measure aestronglyMeasurable_id hX.aestronglyMeasurable.aemeasurable).2 h
+    (integrable_map_measure aestronglyMeasurable_id h.aemeasurable).2 h
   exact (general_hasLaw_step i).integrable h2
 
-theorem randomWalk_martingale (mean_zero : P[X] = 0) (l2 : MemLp X 2 P) :
+
+theorem general_randomWalk_martingale (mean_zero : P[X] = 0) (h1 : Integrable X P) :
   Martingale general_randomWalk general_walkFiltration (general_stepProduct P X) := by
-  have h3 : Integrable X P := (finite_mean_and_variance l2).left
   refine martingale_of_condExp_sub_eq_zero_nat ?_ ?_ ?_
   · exact Filtration.stronglyAdapted_natural ?_
   intro n
   unfold general_randomWalk
-  exact integrable_finsetSum _ (fun k _ ↦ general_integrable_step l2 k)
+  exact integrable_finsetSum _ (fun k _ ↦ general_integrable_step h1 k)
   intro n
   have h : general_randomWalk (n + 1) - general_randomWalk n = general_step n := by
     ext ω
@@ -191,10 +179,20 @@ theorem randomWalk_martingale (mean_zero : P[X] = 0) (l2 : MemLp X 2 P) :
   rw [(general_hasLaw_step n).integral_eq]
   have mean_zero_alt : ∫ x, x ∂map X P = 0 := by
     rw [integral_map]
-    exact mean_zero
+    · exact mean_zero
     apply MeasureTheory.Integrable.aemeasurable
-    exact h3
+    exact h1
     exact aestronglyMeasurable_id
   exact mean_zero_alt
+
+/- Special case, full circle -/
+
+theorem simple_randomWalk_martingale :
+  Martingale general_randomWalk general_walkFiltration (stepProduct half) := by
+  have h : stepProduct half = general_stepProduct (randomStep half) id := by
+    simp [stepProduct, general_stepProduct]
+  rw [h]
+  exact general_randomWalk_martingale expectation_half
+    (integrable_bernoulliMeasure 1 (-1) half id)
 
 end ProbabilityTheory
